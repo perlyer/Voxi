@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
 import type { PendingAction } from "../hooks/useDesktopState";
+import { getStrings } from "../i18n";
 import { formatMmSs, type ResultPathKind, type TranscriptTurn } from "../model";
 import { CopyPathMenu } from "./CopyPathMenu";
-import { IconCheck } from "./icons";
+import { IconCheck, IconClose, IconSearch } from "./icons";
 
 export interface TranscriptViewProps {
   turns: readonly TranscriptTurn[];
@@ -13,6 +14,7 @@ export interface TranscriptViewProps {
   pending: PendingAction;
   copyFlashKey: number;
   pathCopyFlashKey: number;
+  uiLanguage?: string;
   onRenameRecording: (title: string | null) => void;
   onReTranscribe: () => void;
   onOpenSettings: () => void;
@@ -74,6 +76,7 @@ export function TranscriptView({
   pending,
   copyFlashKey,
   pathCopyFlashKey,
+  uiLanguage,
   onRenameRecording,
   onReTranscribe,
   onOpenSettings,
@@ -81,6 +84,7 @@ export function TranscriptView({
   onCopyPath,
   onOpenFolder,
 }: TranscriptViewProps) {
+  const s = getStrings(uiLanguage).transcript;
   const [draftTitle, setDraftTitle] = useState(recordingTitle ?? "");
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
@@ -114,13 +118,13 @@ export function TranscriptView({
     : turns;
 
   return (
-    <section className="screen screen--transcript" aria-label="Расшифровка">
+    <section className="screen screen--transcript" aria-label={s.screenLabel}>
       <header className="transcript-header">
         <div className="transcript-title-row">
           <input
             className="transcript-title"
-            aria-label="Название записи"
-            placeholder="Название записи"
+            aria-label={s.titlePlaceholder}
+            placeholder={s.titlePlaceholder}
             value={draftTitle}
             onChange={(event) =>
               setDraftTitle(
@@ -142,7 +146,7 @@ export function TranscriptView({
             <button
               type="button"
               className="transcript-title-save"
-              aria-label="Сохранить название"
+              aria-label={s.saveTitleLabel}
               disabled={pending === "rename_recording"}
               onMouseDown={(e) => e.preventDefault()}
               onClick={saveTitle}
@@ -151,27 +155,23 @@ export function TranscriptView({
             </button>
           )}
         </div>
-        <div className="transcript-toolbar" role="toolbar" aria-label="Действия с диалогом">
+        <div className="transcript-toolbar" role="toolbar" aria-label={s.toolbarLabel}>
           <button
             type="button"
-            className="btn btn--ghost btn--compact"
+            className="transcript-action-btn"
             onClick={canTranscribe ? onReTranscribe : onOpenSettings}
             disabled={pending === "re_transcribe"}
-            title={
-              canTranscribe
-                ? "Распознать текущей моделью Whisper"
-                : "Настроить Whisper для расшифровки"
-            }
+            title={canTranscribe ? s.reTranscribeTooltipReady : s.reTranscribeTooltipSetup}
           >
             {recordingStatus === "recorded" || turns.length === 0
-              ? "Расшифровать"
-              : "Перетранскрибировать"}
+              ? s.transcribe
+              : s.reTranscribe}
           </button>
           <button
             type="button"
             className={`transcript-icon-btn${copied ? " is-copied" : ""}`}
-            aria-label={copied ? "Скопировано" : "Скопировать диалог"}
-            title={copied ? "Скопировано" : "Скопировать Markdown"}
+            aria-label={copied ? s.copied : s.copyLabel}
+            title={copied ? s.copied : s.copyTitle}
             onClick={onCopy}
             disabled={pending === "copy" || turns.length === 0}
           >
@@ -187,13 +187,14 @@ export function TranscriptView({
           <CopyPathMenu
             disabled={pending !== null}
             flashKey={pathCopyFlashKey}
+            uiLanguage={uiLanguage}
             onSelect={onCopyPath}
           />
           <button
             type="button"
             className="transcript-icon-btn"
-            aria-label="Открыть папку записи"
-            title="Открыть папку записи"
+            aria-label={s.openFolder}
+            title={s.openFolder}
             onClick={onOpenFolder}
             disabled={pending === "open_folder"}
           >
@@ -204,13 +205,33 @@ export function TranscriptView({
 
       {turns.length > 0 && (
         <div className="transcript-search">
-          <input
-            type="search"
-            className="transcript-search__input"
-            placeholder="Поиск по расшифровке…"
-            value={query}
-            onChange={(e) => setQuery(e.currentTarget.value)}
-          />
+          <div className="transcript-search__wrap">
+            <span className="transcript-search__icon" aria-hidden="true">
+              <IconSearch />
+            </span>
+            <input
+              type="search"
+              className="transcript-search__input"
+              placeholder={s.searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+            />
+            {normalizedQuery.length > 0 && (
+              <div className="transcript-search__end">
+                <span className="transcript-search__count">
+                  {s.searchCount(filteredTurns.length, turns.length)}
+                </span>
+                <button
+                  type="button"
+                  className="transcript-search__clear"
+                  aria-label={s.clearSearch}
+                  onClick={() => setQuery("")}
+                >
+                  <IconClose />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -218,20 +239,18 @@ export function TranscriptView({
         {turns.length === 0 ? (
           <div className="transcript-empty">
             <p>
-              {recordingStatus === "recorded"
-                ? "Аудиодорожки сохранены локально. Настройте Whisper и нажмите «Расшифровать»."
-                : "Речь не обнаружена или расшифровка ещё не выполнялась."}
+              {recordingStatus === "recorded" ? s.emptyRecorded : s.emptyNoSpeech}
             </p>
             <button
               type="button"
               className="btn btn--primary"
               onClick={canTranscribe ? onReTranscribe : onOpenSettings}
             >
-              {canTranscribe ? "Расшифровать сейчас" : "Настроить Whisper"}
+              {canTranscribe ? s.transcribeNow : s.setupWhisper}
             </button>
           </div>
         ) : filteredTurns.length === 0 ? (
-          <p className="transcript-empty">Ничего не найдено по запросу «{query}».</p>
+          <p className="transcript-empty">{s.noSearchResults(query)}</p>
         ) : (
           <ol className="transcript-list">
             {filteredTurns.map((turn, index) => (
@@ -240,7 +259,15 @@ export function TranscriptView({
                   <span className="turn-time">
                     {formatMmSs(turn.start_ms)}–{formatMmSs(turn.end_ms)}
                   </span>
-                  <strong className="turn-speaker">{turn.speaker}</strong>
+                  <strong
+                    className={`turn-speaker ${
+                      turn.track === "microphone"
+                        ? "turn-speaker--mic"
+                        : "turn-speaker--sys"
+                    }`}
+                  >
+                    {turn.speaker}
+                  </strong>
                 </div>
                 <p className="turn-text">{turn.text}</p>
               </li>

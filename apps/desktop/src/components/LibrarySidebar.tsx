@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { getStrings } from "../i18n";
 import {
   engineBadgeLabel,
   formatMmSs,
@@ -9,6 +10,7 @@ import {
   type RecordingSummary,
 } from "../model";
 import { BrandMark } from "./BrandMark";
+import { IconChevronRight, IconRecordDot, IconSettings } from "./icons";
 
 export interface LibrarySidebarProps {
   view: DesktopViewState;
@@ -53,6 +55,8 @@ export function LibrarySidebar({
   );
   const readyForAsr =
     view.engine.server_found && view.engine.active_model_installed;
+  const lang = view.settings.ui_language;
+  const s = getStrings(lang).sidebar;
 
   useEffect(() => {
     if (editingId !== null) {
@@ -95,38 +99,43 @@ export function LibrarySidebar({
   };
 
   return (
-    <aside className="library-sidebar" aria-label="Библиотека записей">
+    <aside className="library-sidebar" aria-label={s.sidebarLabel}>
       <header className="library-header">
         <div className="library-header__top">
           <div className="brand-lockup">
             <BrandMark className="brand-mark" />
             <p className="brand">Voxi</p>
           </div>
-          <button
-            type="button"
-            className={`engine-pill engine-pill--compact ${readyForAsr ? "is-ready" : "is-setup"}`}
-            onClick={onOpenSettings}
-            title="Настройки Whisper"
-          >
+          {totalBytes > 0 && (
+            <span className="library-total">{formatStorageSize(totalBytes, lang)}</span>
+          )}
+        </div>
+        <button
+          type="button"
+          className={`engine-pill engine-pill--sidebar ${readyForAsr ? "is-ready" : "is-setup"}`}
+          onClick={onOpenSettings}
+          title={s.settingsTooltip}
+        >
+          <span className="engine-pill__label">
             <span className="status-dot" aria-hidden="true" />
             <span>{engineBadgeLabel(view)}</span>
-          </button>
-        </div>
-        {totalBytes > 0 && (
-          <p className="library-total">Всего {formatStorageSize(totalBytes)}</p>
-        )}
+          </span>
+          <span className="engine-pill__chevron" aria-hidden="true">
+            <IconChevronRight />
+          </span>
+        </button>
       </header>
 
-      <nav className="library-list" aria-label="Записи">
+      <nav className="library-list" aria-label={s.recordingsLabel}>
         {view.recordings.map((recording) => {
           const selected =
             recording.conversation_id === view.selected_conversation_id;
           const editing = recording.conversation_id === editingId;
           const meta = (
             <span className="library-card__meta">
-              <span>{formatRecordingDateTime(recording.created_at_ms)}</span>
+              <span>{formatRecordingDateTime(recording.created_at_ms, lang)}</span>
               <span>
-                {`${formatMmSs(recording.duration_ms)} · ${formatStorageSize(recording.storage_bytes)}`}
+                {`${formatMmSs(recording.duration_ms)} · ${formatStorageSize(recording.storage_bytes, lang)}`}
               </span>
             </span>
           );
@@ -196,7 +205,7 @@ export function LibrarySidebar({
         >
           {deleteArmed ? (
             <>
-              <p className="library-context-menu__prompt">Удалить запись?</p>
+              <p className="library-context-menu__prompt">{s.deletePrompt}</p>
               <button
                 type="button"
                 role="menuitem"
@@ -207,14 +216,14 @@ export function LibrarySidebar({
                   onDeleteRecording(id);
                 }}
               >
-                Удалить
+                {s.deleteBtn}
               </button>
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => setDeleteArmed(false)}
               >
-                Отмена
+                {s.cancelBtn}
               </button>
             </>
           ) : (
@@ -224,7 +233,7 @@ export function LibrarySidebar({
                 role="menuitem"
                 onClick={() => beginRename(contextMenu.recording)}
               >
-                Переименовать
+                {s.renameBtn}
               </button>
               <button
                 type="button"
@@ -232,7 +241,7 @@ export function LibrarySidebar({
                 className="library-context-menu__danger"
                 onClick={() => setDeleteArmed(true)}
               >
-                Удалить
+                {s.deleteBtn}
               </button>
             </>
           )}
@@ -242,7 +251,7 @@ export function LibrarySidebar({
       <div className="library-footer">
         <button
           type="button"
-          className="btn btn--primary library-new-recording"
+          className="btn btn--primary btn--with-icon library-new-recording"
           onClick={onNewRecording}
           disabled={
             selectionLocked ||
@@ -251,14 +260,20 @@ export function LibrarySidebar({
             view.processing !== null
           }
         >
-          Новая запись
+          <span className="btn__icon btn__icon--rec" aria-hidden="true">
+            <IconRecordDot />
+          </span>
+          <span>{s.newRecording}</span>
         </button>
         <button
           type="button"
-          className="btn btn--ghost library-settings-btn"
+          className="btn btn--ghost btn--subtle btn--with-icon library-settings-btn"
           onClick={onOpenSettings}
         >
-          Настройки
+          <span className="btn__icon" aria-hidden="true">
+            <IconSettings />
+          </span>
+          <span>{s.settings}</span>
         </button>
       </div>
     </aside>

@@ -7,24 +7,31 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { getStrings } from "../i18n";
 import type { ResultPathKind } from "../model";
 import { IconCheck, IconPath } from "./icons";
 
-const CHOICES: ReadonlyArray<{ kind: ResultPathKind; label: string }> = [
-  { kind: "markdown", label: "Путь к transcript.md" },
-  { kind: "json", label: "Путь к transcript.json" },
-  { kind: "microphone", label: "Путь к microphone.flac" },
-  { kind: "system", label: "Путь к system.flac" },
-  { kind: "folder", label: "Путь к папке записи" },
+const KINDS: readonly ResultPathKind[] = [
+  "markdown",
+  "json",
+  "microphone",
+  "system",
+  "folder",
 ];
 
 export interface CopyPathMenuProps {
   disabled: boolean;
   flashKey: number;
+  uiLanguage?: string;
   onSelect: (kind: ResultPathKind) => void;
 }
 
-export function CopyPathMenu({ disabled, flashKey, onSelect }: CopyPathMenuProps) {
+export function CopyPathMenu({
+  disabled,
+  flashKey,
+  uiLanguage,
+  onSelect,
+}: CopyPathMenuProps) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -71,10 +78,10 @@ export function CopyPathMenu({ disabled, flashKey, onSelect }: CopyPathMenuProps
       close();
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((index) => (index + 1) % CHOICES.length);
+      setActive((index) => (index + 1) % KINDS.length);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((index) => (index + CHOICES.length - 1) % CHOICES.length);
+      setActive((index) => (index + KINDS.length - 1) % KINDS.length);
     }
   };
 
@@ -85,7 +92,8 @@ export function CopyPathMenu({ disabled, flashKey, onSelect }: CopyPathMenuProps
     }
   };
 
-  const label = copied ? "Скопировано" : "Скопировать путь";
+  const s = getStrings(uiLanguage).transcript;
+  const label = copied ? s.copied : s.copyPathLabel;
 
   return (
     <div className="copy-path-menu" ref={rootRef} onBlur={onFocusLeave}>
@@ -117,13 +125,13 @@ export function CopyPathMenu({ disabled, flashKey, onSelect }: CopyPathMenuProps
         <div
           id={menuId}
           role="menu"
-          aria-label="Какой путь скопировать"
+          aria-label={s.copyPathMenuLabel}
           className="copy-path-menu__list"
           onKeyDown={onMenuKeyDown}
         >
-          {CHOICES.map((choice, index) => (
+          {KINDS.map((kind, index) => (
             <button
-              key={choice.kind}
+              key={kind}
               ref={(node) => {
                 choiceRefs.current[index] = node;
               }}
@@ -131,9 +139,9 @@ export function CopyPathMenu({ disabled, flashKey, onSelect }: CopyPathMenuProps
               role="menuitem"
               tabIndex={index === active ? 0 : -1}
               className="copy-path-menu__item"
-              onClick={() => choose(choice.kind)}
+              onClick={() => choose(kind)}
             >
-              {choice.label}
+              {s.copyPathChoices[kind]}
             </button>
           ))}
         </div>

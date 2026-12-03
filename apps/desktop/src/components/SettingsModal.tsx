@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { getStrings } from "../i18n";
 import {
   formatStorageSize,
   WHISPER_MODELS,
@@ -10,6 +11,7 @@ import {
   type TranscriptionMode,
   type WindowsEngineKind,
 } from "../model";
+import { IconCheck, IconClose } from "./icons";
 
 export interface SettingsModalProps {
   view: DesktopViewState;
@@ -22,16 +24,6 @@ export interface SettingsModalProps {
   onCheckPreflight: () => void;
   onCopyDiagnostics: () => void;
 }
-
-const LANGUAGES = [
-  { code: "auto", label: "Автоопределение" },
-  { code: "ru", label: "Русский" },
-  { code: "en", label: "English" },
-  { code: "uk", label: "Українська" },
-  { code: "de", label: "Deutsch" },
-  { code: "es", label: "Español" },
-  { code: "fr", label: "Français" },
-];
 
 export function SettingsModal({
   view,
@@ -49,6 +41,18 @@ export function SettingsModal({
     view.settings.custom_vocabulary.join(", "),
   );
 
+  const lang = view.settings.ui_language;
+  const s = getStrings(lang).settings;
+  const languages = [
+    { code: "auto", label: s.autoDetect },
+    { code: "ru", label: "Русский" },
+    { code: "en", label: "English" },
+    { code: "uk", label: "Українська" },
+    { code: "de", label: "Deutsch" },
+    { code: "es", label: "Español" },
+    { code: "fr", label: "Français" },
+  ];
+
   const download = view.engine.download_progress;
   const downloadPercent =
     download && download.total_bytes > 0
@@ -61,8 +65,8 @@ export function SettingsModal({
   const saveAndClose = async () => {
     const custom_vocabulary = vocabText
       .split(/[\n,;]+/)
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
     await onSaveSettings({
       ...draft,
       custom_binary_path: draft.custom_binary_path?.trim() || null,
@@ -71,17 +75,28 @@ export function SettingsModal({
     onClose();
   };
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const backendOptions: Array<{ value: BackendMode; label: string }> =
     view.engine.platform === "macos"
       ? [
-          { value: "auto", label: "Авто (Metal GPU)" },
-          { value: "metal", label: "Apple Metal" },
-          { value: "cpu", label: "Только CPU" },
+          { value: "auto", label: s.backendAutoMac },
+          { value: "metal", label: s.backendMetal },
+          { value: "cpu", label: s.backendCpu },
         ]
       : [
-          { value: "auto", label: "Авто (GPU если доступен)" },
-          { value: "cuda", label: "NVIDIA CUDA" },
-          { value: "cpu", label: "Только CPU" },
+          { value: "auto", label: s.backendAutoOther },
+          { value: "cuda", label: s.backendCuda },
+          { value: "cpu", label: s.backendCpu },
         ];
 
   return (
@@ -89,17 +104,22 @@ export function SettingsModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Настройки Voxi"
+      aria-label={s.dialogLabel}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="modal-card">
         <header className="modal-header">
-          <h2>Настройки локального Whisper</h2>
+          <h2>{s.title}</h2>
           <button
             type="button"
-            className="btn btn--ghost btn--compact"
+            className="modal-close-btn"
+            aria-label={s.closeLabel}
+            title={s.closeTitle}
             onClick={onClose}
           >
-            Закрыть
+            <IconClose />
           </button>
         </header>
 
@@ -107,11 +127,11 @@ export function SettingsModal({
           {download && (
             <div className="download-banner">
               <div className="download-banner__head">
-                <span>Загрузка: {download.item}</span>
+                <span>{s.downloading(download.item)}</span>
                 <span>
-                  {formatStorageSize(download.received_bytes)}
+                  {formatStorageSize(download.received_bytes, lang)}
                   {download.total_bytes > 0
-                    ? ` / ${formatStorageSize(download.total_bytes)} (${downloadPercent}%)`
+                    ? ` / ${formatStorageSize(download.total_bytes, lang)} (${downloadPercent}%)`
                     : ""}
                 </span>
               </div>
@@ -126,17 +146,17 @@ export function SettingsModal({
                 className="btn btn--ghost btn--compact"
                 onClick={onCancelDownload}
               >
-                Отменить загрузку
+                {s.cancelDownload}
               </button>
             </div>
           )}
 
           <section className="settings-section">
-            <h3>1. Движок whisper.cpp</h3>
+            <h3>{s.engineHeading}</h3>
             <p className="settings-note">
               {view.engine.server_found
-                ? `Найден: ${view.engine.server_path}`
-                : "Сервер распознавания не найден."}
+                ? s.engineFound(view.engine.server_path)
+                : s.engineNotFound}
             </p>
             {view.engine.preflight_issues.map((issue) => (
               <p
@@ -155,7 +175,7 @@ export function SettingsModal({
                   disabled={pendingDownload || download !== null}
                   onClick={() => onDownloadEngine("cpu")}
                 >
-                  Скачать whisper.cpp CPU (9 МБ)
+                  {s.downloadCpu}
                 </button>
                 <button
                   type="button"
@@ -163,19 +183,19 @@ export function SettingsModal({
                   disabled={pendingDownload || download !== null}
                   onClick={() => onDownloadEngine("cuda")}
                 >
-                  Скачать whisper.cpp NVIDIA CUDA (685 МБ)
+                  {s.downloadCuda}
                 </button>
               </div>
             )}
 
             <label className="settings-field">
-              <span>Свой путь к whisper-server (опционально)</span>
+              <span>{s.customPathLabel}</span>
               <input
                 type="text"
                 placeholder={
                   view.engine.platform === "macos"
                     ? "/opt/homebrew/bin/whisper-server"
-                    : "Оставьте пустым для автопоиска"
+                    : s.customPathPlaceholderAuto
                 }
                 value={draft.custom_binary_path ?? ""}
                 onChange={(e) =>
@@ -186,7 +206,7 @@ export function SettingsModal({
           </section>
 
           <section className="settings-section">
-            <h3>2. Модель распознавания</h3>
+            <h3>{s.modelHeading}</h3>
             <div className="model-grid">
               {WHISPER_MODELS.map((m) => {
                 const installed = view.engine.installed_models.includes(m.id);
@@ -198,19 +218,26 @@ export function SettingsModal({
                   >
                     <div className="model-card__info">
                       <strong>
-                        {m.name} · {m.sizeMb} МБ
+                        {m.name} · {m.sizeMb} {s.modelMb}
                       </strong>
-                      <span>{m.summary}</span>
+                      <span>{s.modelSummary[m.id]}</span>
                     </div>
                     <div className="model-card__actions">
                       {installed ? (
-                        <button
-                          type="button"
-                          className={`btn btn--compact ${selected ? "btn--primary" : "btn--ghost"}`}
-                          onClick={() => setDraft({ ...draft, model_id: m.id })}
-                        >
-                          {selected ? "Выбрана" : "Выбрать"}
-                        </button>
+                        selected ? (
+                          <span className="model-active-badge">
+                            <IconCheck />
+                            <span>{s.activeBadge}</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--compact"
+                            onClick={() => setDraft({ ...draft, model_id: m.id })}
+                          >
+                            {s.selectBtn}
+                          </button>
+                        )
                       ) : (
                         <button
                           type="button"
@@ -218,7 +245,7 @@ export function SettingsModal({
                           disabled={pendingDownload || download !== null}
                           onClick={() => onDownloadModel(m.id)}
                         >
-                          Скачать
+                          {s.downloadBtn}
                         </button>
                       )}
                     </div>
@@ -230,7 +257,7 @@ export function SettingsModal({
 
           <section className="settings-section settings-grid-2">
             <label className="settings-field">
-              <span>Режим транскрибации</span>
+              <span>{s.modeLabel}</span>
               <select
                 value={draft.transcription_mode}
                 onChange={(e) =>
@@ -240,24 +267,20 @@ export function SettingsModal({
                   })
                 }
               >
-                <option value="live">
-                  Во время звонка (Live — готово за 1–2 с)
-                </option>
-                <option value="post_call">
-                  После звонка (минимум нагрузки)
-                </option>
+                <option value="live">{s.modeLive}</option>
+                <option value="post_call">{s.modePostCall}</option>
               </select>
             </label>
 
             <label className="settings-field">
-              <span>Язык речи</span>
+              <span>{s.languageLabel}</span>
               <select
                 value={draft.language}
                 onChange={(e) =>
                   setDraft({ ...draft, language: e.target.value })
                 }
               >
-                {LANGUAGES.map((l) => (
+                {languages.map((l) => (
                   <option key={l.code} value={l.code}>
                     {l.label}
                   </option>
@@ -266,7 +289,7 @@ export function SettingsModal({
             </label>
 
             <label className="settings-field">
-              <span>Ускорение (Backend)</span>
+              <span>{s.backendLabel}</span>
               <select
                 value={draft.backend}
                 onChange={(e) =>
@@ -287,7 +310,7 @@ export function SettingsModal({
 
           <section className="settings-section">
             <label className="settings-field">
-              <span>Словарь терминов (через запятую)</span>
+              <span>{s.vocabLabel}</span>
               <input
                 type="text"
                 placeholder="Kubernetes, PostgreSQL, Tauri, TypeScript"
@@ -296,32 +319,32 @@ export function SettingsModal({
               />
             </label>
           </section>
+        </div>
 
-          <section className="settings-section settings-row">
+        <footer className="modal-footer modal-footer--split">
+          <div className="modal-footer__tools">
             <button
               type="button"
               className="btn btn--ghost btn--compact"
               onClick={onCheckPreflight}
             >
-              Проверить окружение
+              {s.checkEnv}
             </button>
             <button
               type="button"
               className="btn btn--ghost btn--compact"
+              title={s.diagnosticsTitle}
               onClick={onCopyDiagnostics}
             >
-              Скопировать отчёт диагностики
+              {s.diagnostics}
             </button>
-          </section>
-        </div>
-
-        <footer className="modal-footer">
+          </div>
           <button
             type="button"
             className="btn btn--primary"
             onClick={() => void saveAndClose()}
           >
-            Сохранить настройки
+            {s.save}
           </button>
         </footer>
       </div>

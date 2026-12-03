@@ -138,23 +138,34 @@ export function formatMmSs(ms: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function formatStorageSize(bytes: number): string {
+export function formatStorageSize(bytes: number, lang = "ru"): string {
+  const units =
+    lang === "en" ? ["B", "KB", "MB", "GB"] : ["Б", "КБ", "МБ", "ГБ"];
   if (bytes < 1024) {
-    return `${bytes} Б`;
+    return `${bytes} ${units[0]}`;
   }
   const kb = bytes / 1024;
   if (kb < 1024) {
-    return `${Math.round(kb)} КБ`;
+    return `${Math.round(kb)} ${units[1]}`;
   }
   const mb = kb / 1024;
   if (mb < 1024) {
-    return `${mb.toFixed(1)} МБ`;
+    return `${mb.toFixed(1)} ${units[2]}`;
   }
-  return `${(mb / 1024).toFixed(2)} ГБ`;
+  return `${(mb / 1024).toFixed(2)} ${units[3]}`;
 }
 
-export function formatRecordingDateTime(unixMs: number): string {
+export function formatRecordingDateTime(unixMs: number, lang = "ru"): string {
   const date = new Date(unixMs);
+  if (lang === "en") {
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  }
   return date.toLocaleString("ru-RU", {
     day: "2-digit",
     month: "2-digit",
@@ -164,11 +175,12 @@ export function formatRecordingDateTime(unixMs: number): string {
 }
 
 export function engineBadgeLabel(view: DesktopViewState): string {
+  const isEn = view.settings.ui_language === "en";
   if (!view.engine.server_found) {
-    return "Настроить Whisper";
+    return isEn ? "Setup Whisper" : "Настроить Whisper";
   }
   if (!view.engine.active_model_installed) {
-    return "Скачать модель";
+    return isEn ? "Download Model" : "Скачать модель";
   }
   const model = WHISPER_MODELS.find((m) => m.id === view.settings.model_id);
   const backend =

@@ -1,7 +1,9 @@
+import { getStrings } from "../i18n";
 import { Toast } from "./Toast";
 
 export interface FailureViewProps {
   message: string;
+  uiLanguage?: string;
   onNewRecording: () => void;
   onOpenSettings: () => void;
   pending: boolean;
@@ -9,13 +11,16 @@ export interface FailureViewProps {
 
 export function FailureView({
   message,
+  uiLanguage,
   onNewRecording,
   onOpenSettings,
   pending,
 }: FailureViewProps) {
+  const s = getStrings(uiLanguage).failure;
+
   return (
-    <section className="screen screen--center" aria-label="Ошибка">
-      <p className="meta-label">Ошибка</p>
+    <section className="screen screen--center" aria-label={s.screenLabel}>
+      <p className="meta-label">{s.label}</p>
       <Toast tone="error" message={message} />
       <div className="actions">
         <button
@@ -24,14 +29,14 @@ export function FailureView({
           onClick={onNewRecording}
           disabled={pending}
         >
-          Новая запись
+          {s.newRecording}
         </button>
         <button
           type="button"
           className="btn btn--ghost"
           onClick={onOpenSettings}
         >
-          Настройки
+          {s.settings}
         </button>
       </div>
     </section>

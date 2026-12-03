@@ -83,6 +83,23 @@ describe("App", () => {
     expect(screen.getByRole("dialog", { name: "Настройки Voxi" })).toBeInTheDocument();
   });
 
+  it("renders English UI labels when ui_language is en", async () => {
+    mocks.getState.mockResolvedValue(
+      makeView({
+        settings: {
+          ...makeView().settings,
+          ui_language: "en",
+        },
+      }),
+    );
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Start Recording" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Settings" })).toBeInTheDocument();
+  });
+
   it("renders live turns during recording in live mode", async () => {
     mocks.getState.mockResolvedValue(
       makeView({

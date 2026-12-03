@@ -42,3 +42,93 @@ export function IconPath() {
     </svg>
   );
 }
+
+export function IconSearch() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle
+        cx="7"
+        cy="7"
+        r="4.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        d="M10.2 10.2 L13.25 13.25"
+      />
+    </svg>
+  );
+}
+
+export function IconSettings() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle
+        cx="8"
+        cy="8"
+        r="2.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M8 2.2 V3.4 M8 12.6 V13.8 M2.2 8 H3.4 M12.6 8 H13.8 M3.9 3.9 L4.75 4.75 M11.25 11.25 L12.1 12.1 M12.1 3.9 L11.25 4.75 M4.75 11.25 L3.9 12.1"
+      />
+    </svg>
+  );
+}
+
+export function IconRecordDot() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="4.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconStop() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="4" y="4" width="8" height="8" rx="1.75" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconClose() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        d="M4.25 4.25 L11.75 11.75 M11.75 4.25 L4.25 11.75"
+      />
+    </svg>
+  );
+}
+
+export function IconChevronRight() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M6.25 4.25 L10 8 L6.25 11.75"
+      />
+    </svg>
+  );
+}

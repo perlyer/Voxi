@@ -1,13 +1,18 @@
+import { getStrings } from "../i18n";
 import type { ProcessingStatusView } from "../model";
 
 export function ProcessingView({
   processing,
+  uiLanguage,
 }: {
   processing: ProcessingStatusView;
+  uiLanguage?: string;
 }) {
+  const s = getStrings(uiLanguage).processing;
+
   return (
-    <section className="screen screen--center" aria-label="Обработка записи">
-      <p className="meta-label">Локальный Whisper</p>
+    <section className="screen screen--center" aria-label={s.screenLabel}>
+      <p className="meta-label">{s.localWhisper}</p>
       <p className="processing-percent">{processing.percent}%</p>
       <h2 className="hero-title processing-stage">{processing.stage_label}</h2>
       <div
@@ -24,7 +29,10 @@ export function ProcessingView({
         />
       </div>
       <p className="processing-status" role="status">
-        Фрагмент {processing.completed_segments} из {processing.total_segments}
+        {s.segmentProgress(
+          processing.completed_segments,
+          processing.total_segments,
+        )}
       </p>
     </section>
   );

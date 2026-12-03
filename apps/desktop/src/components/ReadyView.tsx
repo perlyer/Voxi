@@ -1,5 +1,7 @@
+import { getStrings } from "../i18n";
 import { engineBadgeLabel, type DesktopViewState } from "../model";
 import { BrandMark } from "./BrandMark";
+import { IconChevronRight, IconRecordDot, IconSettings } from "./icons";
 
 export interface ReadyViewProps {
   view: DesktopViewState;
@@ -16,38 +18,39 @@ export function ReadyView({
 }: ReadyViewProps) {
   const readyForAsr =
     view.engine.server_found && view.engine.active_model_installed;
+  const s = getStrings(view.settings.ui_language).ready;
 
   return (
-    <section className="screen screen--ready" aria-label="Готов к записи">
-      <div className="ready-brand">
-        <div className="brand-lockup">
-          <BrandMark className="brand-mark" />
-          <h1 className="brand">Voxi</h1>
-        </div>
-        <button
-          type="button"
-          className={`engine-pill ${readyForAsr ? "is-ready" : "is-setup"}`}
-          onClick={onOpenSettings}
-          title="Открыть настройки Whisper"
-        >
-          <span className="status-dot" aria-hidden="true" />
-          <span>{engineBadgeLabel(view)}</span>
-        </button>
+    <section className="screen screen--center screen--ready" aria-label={s.screenLabel}>
+      <div className="brand-lockup brand-lockup--hero">
+        <BrandMark className="brand-mark brand-mark--hero" />
+        <h1 className="brand brand--hero">Voxi</h1>
       </div>
 
-      <p className="ready-subtitle">
-        Локальная запись микрофона и системного звука с расшифровкой на вашем ПК.
-      </p>
+      <button
+        type="button"
+        className={`engine-pill ${readyForAsr ? "is-ready" : "is-setup"}`}
+        onClick={onOpenSettings}
+        title={getStrings(view.settings.ui_language).sidebar.settingsTooltip}
+      >
+        <span className="status-dot" aria-hidden="true" />
+        <span>{engineBadgeLabel(view)}</span>
+        <span className="engine-pill__chevron" aria-hidden="true">
+          <IconChevronRight />
+        </span>
+      </button>
+
+      <p className="hero-copy">{s.subtitle}</p>
 
       {!readyForAsr && (
         <p className="ready-hint">
-          Запись работает сразу, а для расшифровки речи{" "}
+          {s.setupHintPrefix}
           <button
             type="button"
             className="inline-link"
             onClick={onOpenSettings}
           >
-            настройте локальный Whisper
+            {s.setupHintLink}
           </button>
           .
         </p>
@@ -56,18 +59,24 @@ export function ReadyView({
       <div className="actions">
         <button
           type="button"
-          className="btn btn--primary"
+          className="btn btn--primary btn--with-icon"
           onClick={onStart}
           disabled={pending}
         >
-          Начать запись
+          <span className="btn__icon btn__icon--rec" aria-hidden="true">
+            <IconRecordDot />
+          </span>
+          <span>{s.startRecording}</span>
         </button>
         <button
           type="button"
-          className="btn btn--ghost"
+          className="btn btn--ghost btn--with-icon"
           onClick={onOpenSettings}
         >
-          Настройки
+          <span className="btn__icon" aria-hidden="true">
+            <IconSettings />
+          </span>
+          <span>{s.settings}</span>
         </button>
       </div>
     </section>

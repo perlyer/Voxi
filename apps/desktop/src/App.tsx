@@ -12,6 +12,7 @@ import { Toast, ToastHost } from "./components/Toast";
 import { TranscriptView } from "./components/TranscriptView";
 import { getDemoPreset } from "./demo";
 import { useDesktopState } from "./hooks/useDesktopState";
+import { getStrings } from "./i18n";
 import type { DesktopViewState } from "./model";
 
 function Stage({
@@ -40,13 +41,19 @@ function Stage({
         recording={view.recording}
         transcriptionMode={view.settings.transcription_mode}
         pending={desktop.pending === "stop"}
+        uiLanguage={view.settings.ui_language}
         onStop={desktop.stopRecording}
       />
     );
   }
 
   if (view.stage === "processing" && view.processing !== null) {
-    return <ProcessingView processing={view.processing} />;
+    return (
+      <ProcessingView
+        processing={view.processing}
+        uiLanguage={view.settings.ui_language}
+      />
+    );
   }
 
   if (view.stage === "result_ready") {
@@ -66,6 +73,7 @@ function Stage({
         pending={desktop.pending}
         copyFlashKey={desktop.copyFlashKey}
         pathCopyFlashKey={desktop.pathCopyFlashKey}
+        uiLanguage={view.settings.ui_language}
         onRenameRecording={(title) => {
           if (selectedId) desktop.renameRecording(selectedId, title);
         }}
@@ -82,7 +90,10 @@ function Stage({
 
   return (
     <FailureView
-      message={view.error_message ?? "Произошла ошибка."}
+      message={
+        view.error_message ?? getStrings(view.settings.ui_language).defaultError
+      }
+      uiLanguage={view.settings.ui_language}
       onNewRecording={desktop.startRecording}
       onOpenSettings={onOpenSettings}
       pending={desktop.pending === "start"}
