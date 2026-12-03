@@ -1,0 +1,4 @@
+[env]
+# Match the desktop bundle's minimumSystemVersion for bare workspace Cargo
+# builds, including build scripts that compile or link macOS framework code.
+MACOSX_DEPLOYMENT_TARGET = "14.0"

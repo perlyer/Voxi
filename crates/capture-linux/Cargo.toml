@@ -1,0 +1,15 @@
+[package]
+name = "voxi-capture-linux"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+voxi-capture-api = { version = "=0.1.0", path = "../capture-api" }
+voxi-domain = { version = "=0.1.0", path = "../domain" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libpulse-binding = "2.28"
+libpulse-simple-binding = "2.28"

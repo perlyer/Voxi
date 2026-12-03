@@ -1,0 +1,16 @@
+/target/
+/node_modules/
+/dist/
+native/macos-capture/.build/
+.DS_Store
+*.log
+.env*
+.claude/
+.cursor/
+.codegraph/
+.code-review-graph/
+.superpowers/
+.worktrees/
+__pycache__/
+*.py[cod]
+.agents/

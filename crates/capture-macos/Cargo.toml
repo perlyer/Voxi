@@ -1,0 +1,17 @@
+[package]
+name = "voxi-capture-macos"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+
+[dependencies]
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+voxi-capture-api = { version = "=0.1.0", path = "../capture-api" }
+voxi-domain = { version = "=0.1.0", path = "../domain" }
+
+[dev-dependencies]
+tempfile = "3.12"
