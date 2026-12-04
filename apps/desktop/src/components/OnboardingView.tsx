@@ -16,7 +16,7 @@ import {
   type WindowsEngineKind,
 } from "../model";
 import { AcousticWaveField, BrandMark } from "./BrandMark";
-import { IconCheck, IconRecordDot } from "./icons";
+import { IconCheck, IconOpenAi, IconRecordDot, IconSber } from "./icons";
 
 export interface OnboardingViewProps {
   view: DesktopViewState;
@@ -140,7 +140,13 @@ export function OnboardingView({
           <span
             className={`engine-pill ${readyForAsr ? "is-ready" : "is-setup"}`}
           >
-            <span className="status-dot" aria-hidden="true" />
+            <span className="engine-pill__icon" aria-hidden="true">
+              {(view.settings.asr_engine ?? "whisper") === "giga_am" ? (
+                <IconSber />
+              ) : (
+                <IconOpenAi />
+              )}
+            </span>
             <span>{engineBadgeLabel(view)}</span>
           </span>
           <p className="onboard-brand-card__meta">

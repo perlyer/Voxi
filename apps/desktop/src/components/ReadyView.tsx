@@ -1,7 +1,13 @@
 import { getStrings } from "../i18n";
 import { engineBadgeLabel, type DesktopViewState } from "../model";
 import { BrandMark } from "./BrandMark";
-import { IconChevronRight, IconRecordDot, IconSettings } from "./icons";
+import {
+  IconChevronRight,
+  IconOpenAi,
+  IconRecordDot,
+  IconSber,
+  IconSettings,
+} from "./icons";
 
 export interface ReadyViewProps {
   view: DesktopViewState;
@@ -39,7 +45,13 @@ export function ReadyView({
         onClick={onOpenSettings}
         title={getStrings(view.settings.ui_language).sidebar.settingsTooltip}
       >
-        <span className="status-dot" aria-hidden="true" />
+        <span className="engine-pill__icon" aria-hidden="true">
+          {(view.settings.asr_engine ?? "whisper") === "giga_am" ? (
+            <IconSber />
+          ) : (
+            <IconOpenAi />
+          )}
+        </span>
         <span>{engineBadgeLabel(view)}</span>
         <span className="engine-pill__chevron" aria-hidden="true">
           <IconChevronRight />
