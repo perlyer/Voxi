@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { renderAsciiLevelBadge } from "../asciiFx";
 import { getStrings } from "../i18n";
 import {
   formatMmSs,
@@ -23,9 +24,8 @@ function emptyWave(): number[] {
 }
 
 function barHeightPercent(level: number): number {
-  if (level <= 0) return 10;
-  const boosted = Math.min(100, Math.round(level * 1.25 + 8));
-  return Math.max(14, boosted);
+  if (level <= 2) return 10;
+  return Math.min(100, Math.round(14 + level * 0.86));
 }
 
 function Waveform({
@@ -46,7 +46,10 @@ function Waveform({
       <div className="track-head">
         <span className="track-name">{label}</span>
         <span className={`track-state${active ? " is-live" : ""}`}>
-          {active ? activeText : silentText}
+          {active ? activeText : silentText}{" "}
+          <span className="track-state__ascii" aria-hidden="true">
+            {renderAsciiLevelBadge(samples[samples.length - 1] ?? 0)}
+          </span>
         </span>
       </div>
       <div
@@ -86,7 +89,7 @@ export function RecordingView({
   }, [recording.system_level, recording.elapsed_ms]);
 
   return (
-    <section className="screen" aria-label={s.screenLabel}>
+    <section className="screen screen--recording" aria-label={s.screenLabel}>
       <p className="status-row">
         <span className="status-dot status-dot--live" aria-hidden="true" />
         <span>

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import * as api from "../api";
+import { getStrings } from "../i18n";
 import {
   parseDesktopViewState,
+  type AnalysisPreset,
   type AppSettings,
   type DesktopViewState,
   type ModelId,
@@ -14,7 +16,12 @@ export type PendingAction =
   | "start"
   | "stop"
   | "re_transcribe"
+  | "analyze"
+  | "batch"
+  | "rename_speaker"
+  | "llama"
   | "copy"
+  | "copy_analysis"
   | "copy_path"
   | "open_folder"
   | "select_recording"
@@ -36,15 +43,25 @@ export interface UseDesktopStateResult {
   startRecording: () => void;
   stopRecording: () => void;
   reTranscribe: (conversationId: string) => void;
+  analyzeRecording: (conversationId: string, preset?: AnalysisPreset | null) => void;
+  batchAnalyzeUnanalyzed: (preset?: AnalysisPreset | null) => void;
+  cancelBatch: () => void;
+  renameSpeaker: (conversationId: string, oldSpeaker: string, newSpeaker: string) => Promise<void>;
+  startLlamaServer: (modelPath: string) => Promise<void>;
+  stopLlamaServer: () => void;
+  downloadLlamaModel: (modelId: string) => void;
   selectRecording: (conversationId: string) => void;
   renameRecording: (conversationId: string, title: string | null) => void;
   deleteRecording: (conversationId: string) => void;
   copyTranscript: () => void;
+  copyAnalysis: () => void;
   copyResultPath: (kind: ResultPathKind) => void;
   openResultFolder: () => void;
   updateSettings: (settings: AppSettings) => Promise<void>;
   downloadModel: (modelId: ModelId) => void;
   downloadEngine: (kind: WindowsEngineKind) => void;
+  downloadSherpaEngine: () => void;
+  deleteStorageItems: (itemIds: string[]) => Promise<void>;
   cancelDownload: () => void;
   checkPreflight: () => void;
   copyDiagnostics: () => void;
@@ -71,6 +88,8 @@ export function useDesktopState(): UseDesktopStateResult {
 
   const pendingRef = useRef<PendingAction>(null);
   const revisionRef = useRef<number>(-1);
+  const langRef = useRef<string>("ru");
+  const lastViewErrorRef = useRef<string | null>(null);
 
   const applyRaw = useCallback((raw: unknown) => {
     const parsed = parseDesktopViewState(raw);
@@ -78,6 +97,13 @@ export function useDesktopState(): UseDesktopStateResult {
       return;
     }
     revisionRef.current = parsed.revision;
+    langRef.current = parsed.settings.ui_language;
+    if (parsed.error_message !== lastViewErrorRef.current) {
+      lastViewErrorRef.current = parsed.error_message;
+      if (parsed.error_message !== null && parsed.stage !== "error") {
+        setActionError(parsed.error_message);
+      }
+    }
     setView(parsed);
   }, []);
 
@@ -171,6 +197,34 @@ export function useDesktopState(): UseDesktopStateResult {
     stopRecording: () => void runAction("stop", api.stopRecording, applyRaw),
     reTranscribe: (id) =>
       void runAction("re_transcribe", () => api.reTranscribe(id), applyRaw),
+    analyzeRecording: (id, preset) =>
+      void runAction(
+        "analyze",
+        () =>
+          preset !== undefined
+            ? api.analyzeRecording(id, preset)
+            : api.analyzeRecording(id),
+        applyRaw,
+      ),
+    batchAnalyzeUnanalyzed: (preset) =>
+      void runAction("batch", () => api.batchAnalyzeUnanalyzed(preset), applyRaw),
+    cancelBatch: () => {
+      void api.cancelBatch().then(applyRaw);
+    },
+    renameSpeaker: (id, oldSpeaker, newSpeaker) =>
+      runAction(
+        "rename_speaker",
+        () => api.renameSpeaker(id, oldSpeaker, newSpeaker),
+        applyRaw,
+      ),
+    startLlamaServer: (modelPath) =>
+      runAction("llama", () => api.startLlamaServer(modelPath), applyRaw),
+    stopLlamaServer: () => void runAction("llama", api.stopLlamaServer, applyRaw),
+    downloadLlamaModel: (modelId) =>
+      void runAction("download", () => api.downloadLlamaModel(modelId), (res) => {
+        applyRaw(res);
+        setNotice(getStrings(langRef.current).notices.modelDownloaded);
+      }),
     selectRecording: (id) =>
       void runAction("select_recording", () => api.selectRecording(id), applyRaw),
     renameRecording: (id, title) =>
@@ -181,6 +235,10 @@ export function useDesktopState(): UseDesktopStateResult {
       void runAction("copy", api.copyTranscript, () => {
         setCopyFlashKey((k) => k + 1);
       }),
+    copyAnalysis: () =>
+      void runAction("copy_analysis", api.copyAnalysis, () => {
+        setNotice(getStrings(langRef.current).notices.analysisCopied);
+      }),
     copyResultPath: (kind) =>
       void runAction("copy_path", () => api.copyResultPath(kind), () => {
         setPathCopyFlashKey((k) => k + 1);
@@ -189,25 +247,40 @@ export function useDesktopState(): UseDesktopStateResult {
     updateSettings: (settings) =>
       runAction("update_settings", () => api.updateSettings(settings), (res) => {
         applyRaw(res);
-        setNotice("Настройки сохранены");
+        langRef.current = settings.ui_language;
+        setNotice(getStrings(langRef.current).notices.settingsSaved);
       }),
     downloadModel: (modelId) =>
       void runAction("download", () => api.downloadModel(modelId), (res) => {
         applyRaw(res);
-        setNotice("Модель загружена и активирована");
+        setNotice(getStrings(langRef.current).notices.modelDownloaded);
       }),
     downloadEngine: (kind) =>
       void runAction("download", () => api.downloadEngine(kind), (res) => {
         applyRaw(res);
-        setNotice("Движок whisper.cpp установлен");
+        setNotice(getStrings(langRef.current).notices.engineInstalled);
       }),
+    downloadSherpaEngine: () =>
+      void runAction("download", () => api.downloadSherpaEngine(), (res) => {
+        applyRaw(res);
+        setNotice(getStrings(langRef.current).notices.sherpaInstalled);
+      }),
+    deleteStorageItems: (itemIds) =>
+      runAction(
+        "download",
+        () => api.deleteStorageItems(itemIds),
+        (res) => {
+          applyRaw(res);
+          setNotice(getStrings(langRef.current).notices.storageCleaned);
+        },
+      ),
     cancelDownload: () => {
       void api.cancelDownload();
     },
     checkPreflight: () => void runAction("preflight", api.checkPreflight, applyRaw),
     copyDiagnostics: () =>
       void runAction("diagnostics", api.copyDiagnostics, () => {
-        setNotice("Диагностический отчёт скопирован");
+        setNotice(getStrings(langRef.current).notices.diagnosticsCopied);
       }),
     openPermissionSettings: (kind) => {
       void api.openPermissionSettings(kind);

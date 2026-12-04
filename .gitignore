@@ -14,3 +14,5 @@ native/macos-capture/.build/
 __pycache__/
 *.py[cod]
 .agents/
+AGENTS.md
+.local/

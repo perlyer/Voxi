@@ -1,9 +1,11 @@
+mod analysis;
 mod ids;
 mod manifest;
 mod transcript;
 
 use serde::{Deserialize, Deserializer, Serializer};
 
+pub use analysis::{AnalysisActionItem, AnalysisEntity, AnalysisKeyPoint, AnalysisV1};
 pub use ids::{ConversationId, TimestampNs, TrackRole, VoxiError};
 pub use manifest::{ArtifactV1, ManifestV1};
 pub use transcript::{TranscriptTurn, TranscriptV1};

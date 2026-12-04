@@ -6,11 +6,13 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+bzip2-rs.workspace = true
 claxon.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+tar.workspace = true
 tokio.workspace = true
 voxi-domain = { version = "=0.1.0", path = "../domain" }
 zip.workspace = true

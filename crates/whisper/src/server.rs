@@ -79,7 +79,7 @@ impl WhisperServer {
         backend: BackendMode,
     ) -> Result<Self, ServerError> {
         let port = pick_free_port().map_err(|e| ServerError::Spawn(e.to_string()))?;
-        let threads = recommended_threads();
+        let threads = recommended_threads(backend);
 
         let mut cmd = Command::new(&server_path);
         cmd.arg("--host")
@@ -88,6 +88,8 @@ impl WhisperServer {
             .arg(port.to_string())
             .arg("-m")
             .arg(&model_path)
+            .arg("-l")
+            .arg("auto")
             .arg("-t")
             .arg(threads.to_string())
             .arg("-fa")
@@ -169,16 +171,14 @@ impl WhisperServer {
             .mime_str("audio/wav")
             .map_err(|e| ServerError::Http(e.to_string()))?;
 
-        let mut form = Form::new()
+        let lang = normalize_whisper_language(language);
+        let form = Form::new()
             .part("file", file_part)
             .text("response_format", "verbose_json")
+            .text("language", lang.to_owned())
+            .text("translate", "false")
             .text("temperature", "0.0")
             .text("temperature_inc", "0.2");
-
-        let lang = language.trim();
-        if !lang.is_empty() && lang != "auto" {
-            form = form.text("language", lang.to_owned());
-        }
 
         let response = self
             .client
@@ -301,21 +301,50 @@ impl WhisperServerManager {
     }
 }
 
+fn normalize_whisper_language(language: &str) -> &str {
+    let trimmed = language.trim();
+    if trimmed.is_empty() {
+        "auto"
+    } else {
+        trimmed
+    }
+}
+
 fn pick_free_port() -> std::io::Result<u16> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     Ok(listener.local_addr()?.port())
 }
 
-fn recommended_threads() -> usize {
+fn recommended_threads(backend: BackendMode) -> usize {
     let cpus = std::thread::available_parallelism()
         .map(usize::from)
         .unwrap_or(4);
-    cpus.clamp(2, 8)
+    match backend {
+        // When Metal/CUDA handles inference, reserve host cores for live audio and macOS UI.
+        BackendMode::Cpu => cpus.saturating_sub(2).clamp(2, 6),
+        BackendMode::Auto | BackendMode::Cuda | BackendMode::Metal => (cpus / 2).clamp(2, 4),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normalizes_whisper_language_with_auto_default() {
+        assert_eq!(normalize_whisper_language(""), "auto");
+        assert_eq!(normalize_whisper_language("   "), "auto");
+        assert_eq!(normalize_whisper_language("auto"), "auto");
+        assert_eq!(normalize_whisper_language("ru"), "ru");
+        assert_eq!(normalize_whisper_language(" en "), "en");
+    }
+
+    #[test]
+    fn keeps_recommended_threads_bounded() {
+        assert!((2..=4).contains(&recommended_threads(BackendMode::Auto)));
+        assert!((2..=4).contains(&recommended_threads(BackendMode::Metal)));
+        assert!((2..=6).contains(&recommended_threads(BackendMode::Cpu)));
+    }
 
     #[test]
     fn parses_verbose_json_segments_and_fallback_text() {

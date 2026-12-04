@@ -11,9 +11,19 @@ import { getStrings } from "../i18n";
 import type { ResultPathKind } from "../model";
 import { IconCheck, IconPath } from "./icons";
 
-const KINDS: readonly ResultPathKind[] = [
+const BASE_KINDS: readonly ResultPathKind[] = [
   "markdown",
   "json",
+  "microphone",
+  "system",
+  "folder",
+];
+
+const WITH_ANALYSIS_KINDS: readonly ResultPathKind[] = [
+  "markdown",
+  "json",
+  "analysis_md",
+  "analysis_json",
   "microphone",
   "system",
   "folder",
@@ -22,6 +32,7 @@ const KINDS: readonly ResultPathKind[] = [
 export interface CopyPathMenuProps {
   disabled: boolean;
   flashKey: number;
+  hasAnalysis?: boolean;
   uiLanguage?: string;
   onSelect: (kind: ResultPathKind) => void;
 }
@@ -29,9 +40,11 @@ export interface CopyPathMenuProps {
 export function CopyPathMenu({
   disabled,
   flashKey,
+  hasAnalysis = false,
   uiLanguage,
   onSelect,
 }: CopyPathMenuProps) {
+  const kinds = hasAnalysis ? WITH_ANALYSIS_KINDS : BASE_KINDS;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -78,10 +91,10 @@ export function CopyPathMenu({
       close();
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((index) => (index + 1) % KINDS.length);
+      setActive((index) => (index + 1) % kinds.length);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((index) => (index + KINDS.length - 1) % KINDS.length);
+      setActive((index) => (index + kinds.length - 1) % kinds.length);
     }
   };
 
@@ -102,6 +115,7 @@ export function CopyPathMenu({
         type="button"
         className={`transcript-icon-btn${copied ? " is-copied" : ""}`}
         aria-label={label}
+        data-tooltip={open ? undefined : label}
         title={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -129,7 +143,7 @@ export function CopyPathMenu({
           className="copy-path-menu__list"
           onKeyDown={onMenuKeyDown}
         >
-          {KINDS.map((kind, index) => (
+          {kinds.map((kind, index) => (
             <button
               key={kind}
               ref={(node) => {

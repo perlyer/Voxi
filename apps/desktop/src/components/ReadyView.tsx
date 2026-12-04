@@ -8,6 +8,7 @@ export interface ReadyViewProps {
   pending: boolean;
   onStart: () => void;
   onOpenSettings: () => void;
+  onOpenOnboarding?: () => void;
 }
 
 export function ReadyView({
@@ -15,6 +16,7 @@ export function ReadyView({
   pending,
   onStart,
   onOpenSettings,
+  onOpenOnboarding,
 }: ReadyViewProps) {
   const readyForAsr =
     view.engine.server_found && view.engine.active_model_installed;
@@ -23,7 +25,11 @@ export function ReadyView({
   return (
     <section className="screen screen--center screen--ready" aria-label={s.screenLabel}>
       <div className="brand-lockup brand-lockup--hero">
-        <BrandMark className="brand-mark brand-mark--hero" />
+        <BrandMark
+          className="brand-mark brand-mark--hero"
+          variant="wide"
+          mood="idle"
+        />
         <h1 className="brand brand--hero">Voxi</h1>
       </div>
 
@@ -79,6 +85,16 @@ export function ReadyView({
           <span>{s.settings}</span>
         </button>
       </div>
+
+      {onOpenOnboarding && (
+        <button
+          type="button"
+          className="inline-link ready-wizard-btn"
+          onClick={onOpenOnboarding}
+        >
+          <span>{s.setupWizard}</span>
+        </button>
+      )}
     </section>
   );
 }

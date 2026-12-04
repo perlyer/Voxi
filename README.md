@@ -6,7 +6,7 @@
 
 <h1 align="center">Voxi</h1>
 
-<p align="center">The privacy-first local call recorder &amp; speech-to-text app.</p>
+<p align="center">The privacy-first local call recorder, transcription engine &amp; AI meeting memory.</p>
 
 <p align="center">
   <a href="https://github.com/perlyer/Voxi/releases"><strong>Download</strong></a> ·
@@ -24,30 +24,30 @@
 </p>
 
 <p align="center">
-  <img src="./.github/readme/hero.png" width="100%" alt="Voxi desktop app showing dual-track call transcript transcribed locally on Apple Metal" />
+  <img src="./.github/readme/hero.png" width="100%" alt="Voxi desktop app with dual-track speaker waveform, speaker filters, and local transcription" />
 </p>
 
-Voxi records your microphone and system audio as two separate lossless FLAC tracks and transcribes speech **100% locally** via `whisper.cpp`. No cloud APIs, no Python runtime, no accounts, and zero telemetry.
+**Voxi** captures your microphone and system audio as two lossless FLAC tracks (`You` / `Other`) and transcribes speech **100% locally** via `whisper.cpp` or Sber **GigaAM v3** (`sherpa-onnx`). Everything — audio, transcripts, SQLite FTS5 search, AI summaries, and the cross-call knowledge graph — lives locally with zero mandatory cloud or telemetry.
 
-## What you get
+## What's inside (v0.2.0)
 
-- **Cross-platform native capture.** ScreenCaptureKit on macOS, native WASAPI loopback on Windows (no virtual audio cables), and PipeWire / PulseAudio monitor on Linux.
-- **Instant speaker attribution (`You` / `Other`).** Dual-track recording separates your voice from the other side automatically — no heavy diarization models required.
-- **Live or Post-Call transcription.** Switch in Settings between background **Live Whisper** (transcript ready ~1–2s after Stop) or **Post-Call** processing.
-- **Fast local `whisper.cpp` + VAD.** Energy VAD skips silence before inference, cutting transcription time 2–3× and eliminating silence hallucinations.
-- **Pinned SHA-256 downloads.** Download `Base`, `Small`, or `Large v3 Turbo` models (and `whisper.cpp` CPU/CUDA on Windows) directly in the app with verified checksums.
-- **Clean output.** Non-speech tag stripping (`[music]`, `(applause)`), hallucination filtering, custom vocabulary correction, instant search, and Markdown/JSON export.
-- **Crash-safe spool.** Append-only durable FLAC recording prevents audio loss even if the app closes mid-call.
+- **Native capture across 3 OSes.** ScreenCaptureKit on macOS, WASAPI loopback on Windows (no virtual audio cables), and PipeWire / PulseAudio monitor on Linux, backed by an append-only crash-safe FLAC spool.
+- **Two local speech engines.** `whisper.cpp` (Apple Metal / NVIDIA CUDA / CPU) for 90+ languages and **GigaAM v3** (`RNN-T` / `CTC` via `sherpa-onnx`) with top-tier Russian accuracy and punctuation.
+- **Dual-track audio player.** Synchronized `You` / `Other` playback with an alternating speaker-colored waveform, track toggles, `1×`–`2×` speed, timestamp seek, and keyboard shortcuts (`Space`, `←` / `→`).
+- **Speaker labels & filters.** Multi-speaker color distinction, inline click-to-rename persisted to Markdown/JSON/FTS5, and 1-click speaker filter chips.
+- **Optional AI Summary & built-in `llama-server`.** Structured summaries, clickable key moments `[MM:SS]`, action items, and meeting presets (`Auto`, `Daily`, `1-on-1`, `Client`, `Interview`). Works with Ollama, LM Studio, cloud APIs, or the built-in managed `llama.cpp` runner with 1-click GGUF downloads (`Qwen3`, `Gemma 3`).
+- **Ask Voxi & Knowledge Graph.** Chat across a single call or your entire archive with clickable `[MM:SS]` citations, explore cross-call entity links interactively on HTML5 Canvas, batch-analyze the archive, and export linked Markdown notes directly to **Obsidian**.
+- **System tray & global shortcut.** Toggle recording from any app with `⌘⇧R` (`Ctrl+Shift+R`) or the menu bar tray icon.
 
 <table>
   <tr>
     <td width="50%">
-      <img src="./.github/readme/recording.png" width="100%" alt="Live dual-track waveforms and real-time Whisper transcription during a call" />
-      <p align="center"><sub><strong>Live Recording &amp; Streaming Whisper</strong> — dual-track VU meters + real-time utterance feed</sub></p>
+      <img src="./.github/readme/graph.png" width="100%" alt="Interactive Knowledge Graph connecting calls, projects, people, and topics" />
+      <p align="center"><sub><strong>Knowledge Graph &amp; Batch AI</strong> — interactive entity connections + archive analysis</sub></p>
     </td>
     <td width="50%">
-      <img src="./.github/readme/settings.png" width="100%" alt="Local Whisper settings modal with SHA-256 verified models, backend selector, and custom vocabulary" />
-      <p align="center"><sub><strong>Local Models &amp; Settings</strong> — 1-click model downloads, Metal/CUDA/CPU, custom vocabulary</sub></p>
+      <img src="./.github/readme/settings.png" width="100%" alt="Voxi Settings for Whisper, GigaAM v3, local llama.cpp, and AI providers" />
+      <p align="center"><sub><strong>Engines, Models &amp; AI</strong> — Whisper, GigaAM v3, Ollama, LM Studio, or built-in llama.cpp</sub></p>
     </td>
   </tr>
 </table>
@@ -56,44 +56,49 @@ Voxi records your microphone and system audio as two separate lossless FLAC trac
 
 Download the installer for your OS from [Releases](https://github.com/perlyer/Voxi/releases):
 
-| Platform | Package | Recognition Engine |
+| Platform | Package | Speech Engines |
 |---|---|---|
-| **macOS** (Apple Silicon) | `.dmg` | `brew install whisper-cpp` (Apple Metal GPU) |
-| **Windows** (x64) | `.exe` / `.msi` | Built-in 1-click download in Settings (CPU or NVIDIA CUDA) |
-| **Linux** (x64) | `.AppImage` | `whisper-server` from `whisper.cpp` in `PATH` |
+| **macOS** (Apple Silicon) | `.dmg` | `brew install whisper-cpp` (Metal) + built-in `sherpa-onnx` download |
+| **Windows** (x64) | `.exe` / `.msi` | Built-in 1-click downloads in Settings (`whisper.cpp` CPU/CUDA + `sherpa-onnx`) |
+| **Linux** (x64) | `.AppImage` | `whisper-server` in `PATH` + built-in `sherpa-onnx` download |
 
 <a name="macos"></a>
 ### macOS (Apple Silicon)
-1. Install `whisper.cpp` with Metal acceleration:
+1. Install `whisper.cpp` with Metal acceleration (optional if using GigaAM v3):
    ```bash
    brew install whisper-cpp
    ```
-2. Open the `.dmg`, drag **Voxi.app** to **Applications**, and on first launch (unsigned open-source build) either click **System Settings → Privacy &amp; Security → Open Anyway** or run:
+   *(For built-in managed local LLMs, optionally install `brew install llama.cpp`.)*
+2. Open the `.dmg`, drag **Voxi.app** to **Applications**, and on first launch (ad-hoc signed open-source build) either click **System Settings → Privacy &amp; Security → Open Anyway** or run:
    ```bash
    xattr -dr com.apple.quarantine /Applications/Voxi.app
    ```
-3. Grant **Microphone** and **Screen &amp; System Audio Recording** permissions, then open **Settings** in Voxi to download a Whisper model.
+3. Grant **Microphone** and **Screen &amp; System Audio Recording** permissions, then download a Whisper or GigaAM model in **Settings**.
 
 <a name="windows"></a>
 ### Windows
 1. Run the installer from [Releases](https://github.com/perlyer/Voxi/releases) (if SmartScreen appears for an unsigned build, click **More info → Run anyway**).
-2. Open **Settings** in Voxi, click **Download whisper.cpp CPU** (9 MB) or **NVIDIA CUDA** (685 MB), and download a model.
+2. Open **Settings** in Voxi, download `whisper.cpp` (**CPU** or **NVIDIA CUDA**) or `sherpa-onnx`, and pick a speech model.
    *(Requires [VC++ Redistributable 2015–2022 x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) and a CPU with AVX.)*
 
 <a name="linux"></a>
 ### Linux
-1. Ensure `whisper-server` from `whisper.cpp` is installed in `PATH` (or set its binary path in **Settings**).
+1. Install `whisper-server` from `whisper.cpp` into `PATH` (or download `sherpa-onnx` directly in Settings).
 2. Run the `.AppImage` from [Releases](https://github.com/perlyer/Voxi/releases). Voxi captures your default microphone and PipeWire/PulseAudio default sink `.monitor`.
 
-## Whisper Models
+## Speech Models
 
-| Option | File | Download | Best For |
+| Model | Engine | Size | Best For |
 |---|---|---|---|
-| **Base** | `ggml-base.bin` | 148 MB | Fastest transcription on any CPU |
-| **Small** | `ggml-small.bin` | 488 MB | Higher accuracy on CPU or GPU |
-| **Large v3 Turbo** | `ggml-large-v3-turbo-q5_0.bin` | 574 MB | Maximum accuracy on Apple Metal or NVIDIA CUDA |
+| **Base** | `whisper.cpp` | 148 MB | Fastest transcription on any CPU |
+| **Small** | `whisper.cpp` | 488 MB | Balanced multilingual accuracy |
+| **Large v3 Turbo** | `whisper.cpp` | 574 MB | Fast high accuracy on Metal / CUDA |
+| **Podlodka Turbo RU** | `whisper.cpp` | 1,620 MB | Russian fine-tune of Large v3 Turbo |
+| **Large v3** | `whisper.cpp` | 3,095 MB | Maximum multilingual capacity |
+| **GigaAM v3 E2E RNN-T** | `sherpa-onnx` | ~225 MB | Best Russian speech recognition + punctuation |
+| **GigaAM v3 E2E CTC** | `sherpa-onnx` | ~220 MB | Fast Russian speech + punctuation on CPU |
 
-All models and Windows engine archives are verified against pinned **SHA-256** checksums.
+All downloadable Whisper/GigaAM assets are verified against pinned **SHA-256** checksums.
 
 ## Development
 

@@ -12,8 +12,11 @@ vi.mock("@tauri-apps/api/event", () => ({
 }));
 
 import {
+  deleteStorageItems,
   downloadModel,
+  downloadSherpaEngine,
   getState,
+  getStorageUsage,
   reTranscribe,
   startRecording,
   subscribeState,
@@ -31,6 +34,9 @@ describe("api IPC wrapper", () => {
     await startRecording();
     await reTranscribe("rec-1");
     await downloadModel("small");
+    await downloadSherpaEngine();
+    await getStorageUsage();
+    await deleteStorageItems(["model:small"]);
 
     expect(invokeMock).toHaveBeenNthCalledWith(1, "get_state");
     expect(invokeMock).toHaveBeenNthCalledWith(2, "start_recording");
@@ -39,6 +45,11 @@ describe("api IPC wrapper", () => {
     });
     expect(invokeMock).toHaveBeenNthCalledWith(4, "download_model", {
       modelId: "small",
+    });
+    expect(invokeMock).toHaveBeenNthCalledWith(5, "download_sherpa_engine");
+    expect(invokeMock).toHaveBeenNthCalledWith(6, "get_storage_usage");
+    expect(invokeMock).toHaveBeenNthCalledWith(7, "delete_storage_items", {
+      itemIds: ["model:small"],
     });
   });
 
