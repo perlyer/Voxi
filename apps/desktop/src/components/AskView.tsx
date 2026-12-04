@@ -119,7 +119,8 @@ export function AskView({
       const el = modelTriggerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const width = 280;
+      const viewportMax = Math.max(180, window.innerWidth - 16);
+      const width = Math.min(viewportMax, Math.max(rect.width, 280));
       const left = Math.max(
         8,
         Math.min(rect.left, window.innerWidth - width - 8),
@@ -471,6 +472,7 @@ export function AskView({
                           role="menuitemradio"
                           aria-checked={active}
                           className={`quick-menu__item${active ? " is-selected" : ""}`}
+                          title={model}
                           onClick={() => {
                             setModelMenuOpen(false);
                             void onUpdateSettings({

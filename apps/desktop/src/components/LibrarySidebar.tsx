@@ -134,7 +134,8 @@ export function LibrarySidebar({
       const el = asrTriggerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const width = Math.max(rect.width, 256);
+      const viewportMax = Math.max(180, window.innerWidth - 16);
+      const width = Math.min(viewportMax, Math.max(rect.width, 256));
       const left = Math.max(
         8,
         Math.min(rect.left, window.innerWidth - width - 8),
@@ -268,6 +269,7 @@ export function LibrarySidebar({
                         aria-checked={active}
                         disabled={selectionLocked}
                         className={`quick-menu__item${active ? " is-selected" : ""}`}
+                        title={model.name}
                         onClick={() => {
                           setAsrMenuOpen(false);
                           void onUpdateSettings({

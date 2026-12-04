@@ -21,6 +21,7 @@ export interface SelectMenuProps {
 interface PopoverCoords {
   left: number;
   width: number;
+  maxWidth: number;
   top?: number;
   bottom?: number;
   maxHeight: number;
@@ -62,10 +63,15 @@ export function SelectMenu({
     const rect = el.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
-    const width = Math.max(rect.width, 220);
+    const viewportMax = Math.max(160, window.innerWidth - 16);
+    const width = Math.min(viewportMax, Math.max(rect.width, 220));
     const left = Math.max(
       8,
       Math.min(rect.left, window.innerWidth - width - 8),
+    );
+    const maxWidth = Math.max(
+      width,
+      Math.min(viewportMax, window.innerWidth - left - 8),
     );
     const openUpward = spaceBelow < 190 && spaceAbove > spaceBelow;
 
@@ -73,6 +79,7 @@ export function SelectMenu({
       setCoords({
         left,
         width,
+        maxWidth,
         bottom: window.innerHeight - rect.top + 6,
         maxHeight: Math.min(280, Math.max(140, spaceAbove)),
       });
@@ -80,6 +87,7 @@ export function SelectMenu({
       setCoords({
         left,
         width,
+        maxWidth,
         top: rect.bottom + 6,
         maxHeight: Math.min(280, Math.max(140, spaceBelow)),
       });
@@ -153,6 +161,7 @@ export function SelectMenu({
         aria-expanded={open}
         aria-haspopup="listbox"
         className={`select-menu__trigger${open ? " is-open" : ""}`}
+        title={selectedOption?.label ?? ""}
         onClick={() => setOpen((prev) => !prev)}
       >
         <span className="select-menu__value">{selectedOption?.label ?? ""}</span>
@@ -172,7 +181,8 @@ export function SelectMenu({
             style={
               {
                 left: `${coords.left}px`,
-                minWidth: `${coords.width}px`,
+                width: `${coords.width}px`,
+                maxWidth: `${coords.maxWidth}px`,
                 maxHeight: `${coords.maxHeight}px`,
                 top: coords.top !== undefined ? `${coords.top}px` : undefined,
                 bottom:
@@ -202,6 +212,7 @@ export function SelectMenu({
                   type="button"
                   role="option"
                   aria-selected={selected}
+                  title={option.label}
                   className={`select-menu__option${selected ? " is-selected" : ""}`}
                   onClick={() => {
                     onChange(option.value);

@@ -479,6 +479,26 @@ export function AudioPlayer({
   );
   const masterTrack = audioTracks.microphone ? "mic" : "sys";
 
+  useEffect(() => {
+    if (!playing || typeof requestAnimationFrame !== "function") return;
+    let rafId = 0;
+    const tick = () => {
+      const master = masterTrack === "mic" ? micRef.current : sysRef.current;
+      if (
+        !draggingRef.current &&
+        master &&
+        !master.paused &&
+        (pendingMediaSeekRef.current === null || master.readyState >= 1)
+      ) {
+        const nextMs = Math.round((master.currentTime || 0) * 1000);
+        setCurrentMs((prev) => (prev === nextMs ? prev : nextMs));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [playing, masterTrack]);
+
   const waveBars = useMemo(
     () => buildWaveformBars(turns, effectiveDurationMs, conversationId, isDemo),
     [turns, effectiveDurationMs, conversationId, isDemo],

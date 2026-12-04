@@ -45,6 +45,7 @@ vi.mock("./api", () => mocks);
 import { App } from "./App";
 import { installScrambleHover } from "./asciiFx";
 import { AudioPlayer } from "./components/AudioPlayer";
+import { SelectMenu } from "./components/SelectMenu";
 import type { DesktopViewState } from "./model";
 
 function makeView(overrides: Partial<DesktopViewState> = {}): DesktopViewState {
@@ -1795,5 +1796,60 @@ describe("App", () => {
       screen.getByRole("button", { name: "Указать API-ключ (опционально)" }),
     );
     expect(screen.getByLabelText("API-ключ")).toBeInTheDocument();
+  });
+
+  it("clamps SelectMenu popover inside the viewport for long model names", async () => {
+    const longName =
+      "hf.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF:UD-Q4_K_XL";
+    const origInnerWidth = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      writable: true,
+      value: 800,
+    });
+
+    try {
+      render(
+        <SelectMenu
+          ariaLabel="Модель ИИ"
+          value="qwen3:8b"
+          options={[
+            { value: "qwen3:8b", label: "qwen3:8b" },
+            { value: longName, label: longName },
+          ]}
+          onChange={() => {}}
+        />,
+      );
+
+      const trigger = screen.getByRole("combobox", { name: "Модель ИИ" });
+      trigger.getBoundingClientRect = () =>
+        ({
+          left: 620,
+          right: 780,
+          top: 200,
+          bottom: 236,
+          width: 160,
+          height: 36,
+          x: 620,
+          y: 200,
+          toJSON: () => {},
+        }) as DOMRect;
+
+      fireEvent.click(trigger);
+
+      const listbox = await screen.findByRole("listbox", { name: "Модель ИИ" });
+      const leftPx = parseFloat(listbox.style.left);
+      const widthPx = parseFloat(listbox.style.width);
+      expect(leftPx + widthPx).toBeLessThanOrEqual(800 - 8);
+      expect(
+        screen.getByRole("option", { name: longName }),
+      ).toHaveAttribute("title", longName);
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        writable: true,
+        value: origInnerWidth,
+      });
+    }
   });
 });
